@@ -15,6 +15,7 @@
         </a>
 
         <nav>
+            <a href="#workspace" data-i18n="navWorkspace">AI Studio</a>
             <a href="#features" data-i18n="features">Features</a>
             <a href="#about" data-i18n="about">About</a>
         </nav>
@@ -25,12 +26,13 @@
                 <option value="ru">RU</option>
                 <option value="hy">HY</option>
             </select>
-            <button class="theme-button" id="themeButton">☀</button>
-            <a href="#assistant" class="nav-cta" data-i18n="getStarted">Get Started</a>
+            <button class="theme-button" id="themeButton" title="Switch theme">☀</button>
+            <a href="#workspace" class="nav-cta" data-i18n="getStarted">Get Started</a>
         </div>
     </header>
 
     <main>
+        <!-- ГЛАВНЫЙ ЭКРАН -->
         <section class="hero" id="about">
             <div class="hero-content">
                 <div class="tag">
@@ -51,14 +53,14 @@
                 </p>
 
                 <div class="hero-buttons">
-                    <a href="#assistant" class="primary-button" data-i18n="explore">Explore AutoMind AI →</a>
+                    <a href="#workspace" class="primary-button" data-i18n="explore">Explore AutoMind AI →</a>
                     <a href="#features" class="secondary-button" data-i18n="learn">Learn More</a>
                 </div>
 
                 <div class="hero-stats">
                     <div>
-                        <strong>AI</strong>
-                        <span data-i18n="stat1">Smart Assistant</span>
+                        <strong>AI + OBD</strong>
+                        <span data-i18n="stat1">Smart Diagnostics</span>
                     </div>
                     <div>
                         <strong>24/7</strong>
@@ -87,7 +89,7 @@
                     <div class="car-bottom">
                         <div>
                             <small>POWERED BY</small>
-                            <strong>AutoMind AI</strong>
+                            <strong>AutoMind AI v1.1</strong>
                         </div>
                         <div class="ai-symbol">✦</div>
                     </div>
@@ -95,6 +97,7 @@
             </div>
         </section>
 
+        <!-- ОБЗОР ВОЗМОЖНОСТЕЙ -->
         <section class="features-section" id="features">
             <div class="section-heading">
                 <span class="eyebrow" data-i18n="eyebrow">WHAT WE OFFER</span>
@@ -105,54 +108,191 @@
             </div>
 
             <div class="features-grid">
-                <article class="feature-card">
+                <article class="feature-card" data-open-tab="diag">
                     <div class="feature-icon">✦</div>
-                    <h3>AI Assistant</h3>
+                    <h3>AI Diagnostic & OBD-II</h3>
                     <p data-i18n="feature1">
-                        Get help understanding car problems and possible solutions.
+                        Get help understanding car problems and OBD-II error codes.
                     </p>
                 </article>
 
-                <article class="feature-card">
-                    <div class="feature-icon">🚘</div>
-                    <h3>Car Finder</h3>
-                    <p data-i18n="feature2">
-                        Discover cars that match your budget and preferences.
-                    </p>
-                </article>
-
-                <article class="feature-card">
-                    <div class="feature-icon">⚖</div>
-                    <h3>Car Comparison</h3>
-                    <p data-i18n="feature3">
-                        Compare vehicles, specifications and performance.
-                    </p>
-                </article>
-
-                <article class="feature-card">
+                <article class="feature-card" data-open-tab="garage">
                     <div class="feature-icon">🔧</div>
-                    <h3>Maintenance</h3>
+                    <h3>My Garage & Service</h3>
                     <p data-i18n="feature4">
-                        Keep track of your vehicle's maintenance history.
+                        Keep track of your vehicle's maintenance history and costs.
+                    </p>
+                </article>
+
+                <article class="feature-card" data-open-tab="compare">
+                    <div class="feature-icon">⚖</div>
+                    <h3>Finder & Comparison</h3>
+                    <p data-i18n="feature3">
+                        Compare BMW, Mercedes, Audi and find cars by budget.
+                    </p>
+                </article>
+
+                <article class="feature-card" data-open-tab="listing">
+                    <div class="feature-icon">📝</div>
+                    <h3>AI Car Listing</h3>
+                    <p data-i18n="feature2">
+                        Generate structured, attractive car sale listings in seconds.
                     </p>
                 </article>
             </div>
         </section>
 
-        <section class="assistant-section" id="assistant">
-            <div>
-                <span class="eyebrow" data-i18n="assistantLabel">YOUR AI COMPANION</span>
-                <h2 data-i18n="assistantTitle">Have a question about your car?</h2>
+        <!-- РАБОЧЕЕ ПРОСТРАНСТВО (5 ФУНКЦИЙ) -->
+        <section class="workspace-section" id="workspace">
+            <div class="section-heading">
+                <span class="eyebrow" data-i18n="assistantLabel">INTERACTIVE WORKSPACE</span>
+                <h2 data-i18n="assistantTitle">AutoMind AI Control Center</h2>
                 <p data-i18n="assistantText">
-                    Our AI assistant will help you understand your car better.
+                    Diagnose symptoms, decode OBD-II errors, manage your garage, compare cars or create a sale ad.
                 </p>
             </div>
 
-            <button id="demoButton" class="primary-button" data-i18n="tryButton">
-                Try Demo →
-            </button>
+            <!-- ПЕРЕКЛЮЧАТЕЛЬ ВКЛАДОК -->
+            <div class="tabs-bar" role="tablist">
+                <button class="tab-btn active" data-tab="diag" data-i18n="tabDiag">✦ AI Diagnostic & OBD-II</button>
+                <button class="tab-btn" data-tab="garage" data-i18n="tabGarage">🔧 My Garage & Costs</button>
+                <button class="tab-btn" data-tab="compare" data-i18n="tabCompare">⚖ Finder & Compare</button>
+                <button class="tab-btn" data-tab="listing" data-i18n="tabListing">📝 AI Listing Generator</button>
+            </div>
 
-            <p id="demoMessage" class="demo-message" aria-live="polite"></p>
+            <!-- ВКЛАДКА 1: ДИАГНОСТИКА И OBD-II -->
+            <div class="tab-panel active" id="panel-diag">
+                <div class="two-col-grid">
+                    <!-- Левая колонка: Чат-диагностика -->
+                    <div class="panel-card">
+                        <h3 data-i18n="diagTitle">AI Symptom Assistant</h3>
+                        <p class="panel-sub" data-i18n="diagSub">Describe your car and issue. AI will ask clarifying questions first.</p>
+
+                        <div class="preset-row">
+                            <button type="button" class="chip-btn" id="presetOpelBtn" data-i18n="presetOpel">
+                                Example: Opel Zafira 2000 (startup noise)
+                            </button>
+                        </div>
+
+                        <div class="chat-box" id="chatBox"></div>
+
+                        <form id="diagForm" class="stack-form">
+                            <input type="text" id="diagCarInput" placeholder="Car model & year (e.g. Opel Zafira 2000)" required>
+                            <div class="inline-form">
+                                <input type="text" id="diagSymptomInput" placeholder="Describe the problem or answer AI..." required>
+                                <button type="submit" class="primary-button" data-i18n="sendBtn">Send</button>
+                            </div>
+                        </form>
+                        <button type="button" class="link-btn" id="resetDiagBtn" data-i18n="resetChat">↺ Start new diagnostic</button>
+                    </div>
+
+                    <!-- Правая колонка: Расшифровка OBD-II -->
+                    <div class="panel-card">
+                        <h3 data-i18n="obdTitle">OBD-II Error Code Decoder</h3>
+                        <p class="panel-sub" data-i18n="obdSub">Enter a diagnostic code (e.g. P0300, P0420, P0171, P0128).</p>
+
+                        <form id="obdForm" class="inline-form">
+                            <input type="text" id="obdInput" maxlength="5" placeholder="P0300" required>
+                            <button type="submit" class="primary-button" data-i18n="decodeBtn">Decode</button>
+                        </form>
+
+                        <div class="preset-row">
+                            <button type="button" class="chip-btn obd-quick" data-code="P0300">P0300</button>
+                            <button type="button" class="chip-btn obd-quick" data-code="P0420">P0420</button>
+                            <button type="button" class="chip-btn obd-quick" data-code="P0171">P0171</button>
+                            <button type="button" class="chip-btn obd-quick" data-code="P0128">P0128</button>
+                        </div>
+
+                        <div id="obdResult" class="obd-result"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 2: МОЙ ГАРАЖ И РАСХОДЫ -->
+            <div class="tab-panel" id="panel-garage">
+                <div class="two-col-grid">
+                    <div class="panel-card">
+                        <h3 data-i18n="garageAddTitle">Add Vehicle & Maintenance</h3>
+                        <p class="panel-sub" data-i18n="garageAddSub">Saved automatically in your browser (localStorage).</p>
+
+                        <form id="garageForm" class="stack-form">
+                            <input type="text" id="garageCarName" placeholder="Brand & Model (e.g. BMW 530i G30)" required>
+                            <div class="inline-form">
+                                <input type="number" id="garageYear" placeholder="Year (2019)" min="1980" max="2026" required>
+                                <input type="number" id="garageMileage" placeholder="Mileage km (115000)" min="0" required>
+                            </div>
+                            <select id="garageEngine">
+                                <option value="petrol">Petrol / Бензин</option>
+                                <option value="diesel">Diesel / Дизель</option>
+                                <option value="hybrid">Hybrid / Гибрид</option>
+                                <option value="ev">Electric / Электро</option>
+                            </select>
+                            <input type="text" id="garageLastService" placeholder="Last service (e.g. Oil & filters at 112,000 km)" required>
+                            <button type="submit" class="primary-button" data-i18n="addCarBtn">+ Save to My Garage</button>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <h3 data-i18n="garageListTitle">Your Saved Vehicles & Service Estimate</h3>
+                        <p class="panel-sub" data-i18n="garageListSub">Estimated annual maintenance cost is calculated by engine type and mileage.</p>
+                        <div id="garageList" class="garage-list"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 3: ПОДБОР И СРАВНЕНИЕ -->
+            <div class="tab-panel" id="panel-compare">
+                <div class="panel-card">
+                    <div class="compare-controls">
+                        <div>
+                            <h3 data-i18n="compareTitle">Car Finder & Side-by-Side Comparison</h3>
+                            <p class="panel-sub" data-i18n="compareSub">Filter by max budget and select two models to compare.</p>
+                        </div>
+                        <div class="budget-box">
+                            <label for="budgetRange"><span data-i18n="maxBudget">Max Budget:</span> <strong id="budgetValue">$45,000</strong></label>
+                            <input type="range" id="budgetRange" min="5000" max="90000" step="1000" value="45000">
+                        </div>
+                    </div>
+
+                    <div id="finderGrid" class="finder-grid"></div>
+
+                    <div class="compare-selectors">
+                        <select id="compareCarA"></select>
+                        <span>VS</span>
+                        <select id="compareCarB"></select>
+                    </div>
+
+                    <div id="compareTableWrap" class="table-wrap"></div>
+                </div>
+            </div>
+
+            <!-- ВКЛАДКА 4: AI-ГЕНЕРАТОР ОБЪЯВЛЕНИЙ -->
+            <div class="tab-panel" id="panel-listing">
+                <div class="two-col-grid">
+                    <div class="panel-card">
+                        <h3 data-i18n="listingTitle">Create a Car Sale Listing</h3>
+                        <p class="panel-sub" data-i18n="listingSub">Fill in key details — AI generates a structured ad in your selected language.</p>
+
+                        <form id="listingForm" class="stack-form">
+                            <input type="text" id="listModel" placeholder="Car (e.g. Mercedes-Benz E300 AMG Line)" required>
+                            <div class="inline-form">
+                                <input type="number" id="listYear" placeholder="Year (2018)" required>
+                                <input type="number" id="listPrice" placeholder="Price USD ($24,500)" required>
+                            </div>
+                            <input type="number" id="listMileage" placeholder="Mileage km (98000)" required>
+                            <input type="text" id="listFeatures" placeholder="Key highlights (Panoramic roof, fresh oil, no accidents)" required>
+                            <button type="submit" class="primary-button" data-i18n="generateAdBtn">✦ Generate Listing</button>
+                        </form>
+                    </div>
+
+                    <div class="panel-card">
+                        <h3 data-i18n="listingPreviewTitle">Generated Listing Preview</h3>
+                        <p class="panel-sub" data-i18n="listingPreviewSub">Ready to copy and post on List.am or other marketplaces.</p>
+                        <textarea id="listingOutput" class="listing-output" rows="10" readonly></textarea>
+                        <button type="button" class="secondary-button" id="copyListingBtn" data-i18n="copyBtn">Copy Text</button>
+                    </div>
+                </div>
+            </div>
         </section>
     </main>
 
