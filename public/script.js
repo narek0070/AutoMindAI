@@ -224,14 +224,21 @@ document.querySelectorAll(".feature-card").forEach(card => {
 });
 
 // ==========================================
-// 4. МОДУЛЬ 1А: AI-ДИАГНОСТИКА ПО СИМПТОМАМ
+// 4. МОДУЛЬ 1А: AI-ДИАГНОСТИКА ПО СИМПТОМАМ (REAL AI API)
 // ==========================================
 const chatBox = document.getElementById("chatBox");
 const diagForm = document.getElementById("diagForm");
 const diagCarInput = document.getElementById("diagCarInput");
 const diagSymptomInput = document.getElementById("diagSymptomInput");
-let diagStep = 0;
-let savedCarContext = "";
+let diagHistory = [];
+
+function formatLineBreaks(text) {
+    return text
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/\n/g, "<br>");
+}
 
 function appendMessage(sender, htmlText) {
     const div = document.createElement("div");
@@ -239,12 +246,12 @@ function appendMessage(sender, htmlText) {
     div.innerHTML = htmlText;
     chatBox.appendChild(div);
     chatBox.scrollTop = chatBox.scrollHeight;
+    return div;
 }
 
 function resetDiagnosticChat() {
     chatBox.innerHTML = "";
-    diagStep = 0;
-    savedCarContext = "";
+    diagHistory = [];
     appendMessage("ai", translations[currentLang()].aiWelcome);
 }
 
@@ -255,38 +262,39 @@ document.getElementById("presetOpelBtn").addEventListener("click", function () {
 
 document.getElementById("resetDiagBtn").addEventListener("click", resetDiagnosticChat);
 
-diagForm.addEventListener("submit", function (e) {
+diagForm.addEventListener("submit", async function (e) {
     e.preventDefault();
     const car = diagCarInput.value.trim();
     const text = diagSymptomInput.value.trim();
     if (!car || !text) return;
 
-    appendMessage("user", `<strong>${car}:</strong> ${text}`);
+    appendMessage("user", `<strong>${formatLineBreaks(car)}:</strong> ${formatLineBreaks(text)}`);
     diagSymptomInput.value = "";
+    diagHistory.push({ role: "user", text });
 
-    if (diagStep === 0) {
-        savedCarContext = car;
-        diagStep = 1;
-        appendMessage(
-            "ai",
-            `Понял, проверяем <strong>${savedCarContext}</strong>. Чтобы сузить причины, уточни 3 детали:<br>
-            1) Звук появляется только <b>на холодную</b> или при каждом запуске?<br>
-            2) Какой характер звука: <b>металлический стук/лязг</b>, <b>свист ремня</b> или <b>скрежет стартера</b>?<br>
-            3) Пропадает ли звук через 3–10 секунд после запуска?`
-        );
-    } else {
-        diagStep = 0;
-        appendMessage(
-            "ai",
-            `<strong>Предварительный разбор для ${savedCarContext}:</strong><br>
-            • <b>Гидрокомпенсаторы или натяжитель цепи/ремня ГРМ</b> — частая причина кратковременного стука на холодном запуске, пока не поднялось давление масла.<br>
-            • <b>Бендикс стартера или приводной ремень</b> — если звук похож на скрежет или свист в момент прокрутки.<br>
-            • <b>Что проверить в первую очередь:</b> уровень и вязкость моторного масла, натяжение приводного ремня и отсутствие ошибок в ЭБУ.<br>
-            <span class="disclaimer-note">${translations[currentLang()].disclaimer}</span>`
-        );
+    // Показываем индикатор ожидания ответа от сервера
+    const loadingBubble = appendMessage("ai", "✦ <i>AutoMind AI анализирует...</i>");
+
+    try {
+        const res = await fetch("/api/diagnose", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+                car,
+                history: diagHistory,
+                lang: currentLang()
+            })
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Server error");
+
+        diagHistory.push({ role: "ai", text: data.reply });
+        loadingBubble.innerHTML = formatLineBreaks(data.reply);
+    } catch (err) {
+        loadingBubble.innerHTML = `<span style="color:#ff6b6b;">Ошибка: ${formatLineBreaks(err.message)}</span>`;
     }
 });
-
 // ==========================================
 // 5. МОДУЛЬ 1Б: РАСШИФРОВКА OBD-II КОДОВ
 // ==========================================
@@ -498,24 +506,41 @@ compareCarA.addEventListener("change", renderComparisonTable);
 compareCarB.addEventListener("change", renderComparisonTable);
 
 // ==========================================
-// 8. МОДУЛЬ 4: AI-ГЕНЕРАТОР ОБЪЯВЛЕНИЙ
+// 8. МОДУЛЬ 4: AI-ГЕНЕРАТОР ОБЪЯВЛЕНИЙ (REAL AI API)
 // ==========================================
-document.getElementById("listingForm").addEventListener("submit", function (e) {
+document.getElementById("listingForm").addEventListener("submit", async function (e) {
     e.preventDefault();
-    const model = document.getElementById("listModel").value.trim();
-    const year = document.getElementById("listYear").value;
-    const price = Number(document.getElementById("listPrice").value).toLocaleString();
-    const mileage = Number(document.getElementById("listMileage").value).toLocaleString();
-    const features = document.getElementById("listFeatures").value.trim();
-    const lang = currentLang();
+    const output = document.getElementById("listingOutput");
+    const submitBtn = e.target.querySelector("button[type='submit']");
 
-    const templates = {
-        en: `🚘 ${model} (${year}) — $${price}\n\n• Mileage: ${mileage} km\n• Condition & Highlights: ${features}\n• Maintenance: Serviced on schedule, ready for any inspection.\n\n📩 Message or call for viewing and test drive.`,
-        ru: `🚘 Продаётся ${model}, ${year} г. — $${price}\n\n• Пробег: ${mileage} км\n• Комплектация и состояние: ${features}\n• Обслуживание: Своевременное ТО, автомобиль полностью готов к проверкам на любом СТО.\n\n📩 Пишите или звоните для осмотра и тест-драйва.`,
-        hy: `🚘 Վաճառվում է ${model}, ${year} թ. — $${price}\n\n• Վազքը՝ ${mileage} կմ\n• Առանձնահատկություններ՝ ${features}\n• Սպասարկում՝ Ժամանակին սպասարկված, պատրաստ է ցանկացած ստուգման։\n\n📩 Գրեք կամ զանգահարեք դիտման համար։`
+    const payload = {
+        model: document.getElementById("listModel").value.trim(),
+        year: document.getElementById("listYear").value,
+        price: document.getElementById("listPrice").value,
+        mileage: document.getElementById("listMileage").value,
+        features: document.getElementById("listFeatures").value.trim(),
+        lang: currentLang()
     };
 
-    document.getElementById("listingOutput").value = templates[lang];
+    submitBtn.disabled = true;
+    output.value = "✦ AutoMind AI составляет текст объявления...";
+
+    try {
+        const res = await fetch("/api/generate-listing", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
+
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || "Server error");
+
+        output.value = data.listing;
+    } catch (err) {
+        output.value = "Ошибка: " + err.message;
+    } finally {
+        submitBtn.disabled = false;
+    }
 });
 
 document.getElementById("copyListingBtn").addEventListener("click", function () {
@@ -527,7 +552,6 @@ document.getElementById("copyListingBtn").addEventListener("click", function () 
         this.textContent = translations[currentLang()].copyBtn;
     }, 1500);
 });
-
 // ==========================================
 // ЗАПУСК ПРИ ОТКРЫТИИ СТРАНИЦЫ
 // ==========================================
