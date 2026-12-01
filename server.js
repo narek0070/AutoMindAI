@@ -4,6 +4,7 @@ const path = require("path");
 const { GoogleGenAI } = require("@google/genai");
 
 const app = express();
+app.set("trust proxy", 1);
 const PORT = process.env.PORT || 3000;
 const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
