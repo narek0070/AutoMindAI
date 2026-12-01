@@ -5,58 +5,98 @@ const { GoogleGenAI } = require("@google/genai");
 
 const app = express();
 const PORT = process.env.PORT || 3000;
-const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-2.5-flash";
+const MODEL_NAME = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 
-// Инициализируем AI-клиент ключом из .env (ключ остаётся только на сервере)
+// Инициализируем AI-клиент ключом из .env
 const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
 
-// Разбираем входящий JSON (ограничиваем размер тела запроса для безопасности)
-app.use(express.json({ limit: "100kb" }));
+// Автоматическое переключение на запасную модель при сбоях (503 / 429 / 404)
+async function generateWithFallback(params) {
+  const modelsToTry = [
+    ...new Set([MODEL_NAME, "gemini-3.5-flash-lite", "gemini-2.5-flash"]),
+  ];
+  let lastError;
 
-// Раздаём статические файлы фронтенда из папки public
+  for (const model of modelsToTry) {
+    try {
+      return await ai.models.generateContent({
+        ...params,
+        model,
+      });
+    } catch (err) {
+      lastError = err;
+      if (err.status === 503 || err.status === 429 || err.status === 404) {
+        console.warn(
+          `Модель ${model} недоступна (${err.status}), пробуем следующую...`,
+        );
+        continue;
+      }
+      throw err;
+    }
+  }
+  throw lastError;
+}
+
+app.use(express.json({ limit: "100kb" }));
 app.use(express.static(path.join(__dirname, "public")));
 
-// Простая защита от спама (Rate Limiter: не более 20 запросов в минуту с одного IP)
+// Передаём публичные настройки Supabase на фронтенд
+app.get("/api/config", (req, res) => {
+  res.json({
+    supabaseUrl: process.env.SUPABASE_URL || "",
+    supabaseAnonKey: process.env.SUPABASE_ANON_KEY || "",
+  });
+});
+
+// Защита от спама (не более 20 запросов в минуту с одного IP)
 const rateMap = new Map();
 function rateLimit(req, res, next) {
-    const ip = req.ip || "local";
-    const now = Date.now();
-    const windowMs = 60 * 1000;
-    const record = rateMap.get(ip) || { count: 0, start: now };
+  const ip = req.ip || "local";
+  const now = Date.now();
+  const windowMs = 60 * 1000;
+  const record = rateMap.get(ip) || { count: 0, start: now };
 
-    if (now - record.start > windowMs) {
-        record.count = 1;
-        record.start = now;
-    } else {
-        record.count += 1;
-    }
-    rateMap.set(ip, record);
+  if (now - record.start > windowMs) {
+    record.count = 1;
+    record.start = now;
+  } else {
+    record.count += 1;
+  }
+  rateMap.set(ip, record);
 
-    if (record.count > 20) {
-        return res.status(429).json({ error: "Too many requests. Please wait a minute." });
-    }
-    next();
+  if (record.count > 20) {
+    return res
+      .status(429)
+      .json({ error: "Too many requests. Please wait a minute." });
+  }
+  next();
 }
 
 // =======================================================
 // ЭНДПОИНТ 1: AI-ДИАГНОСТИКА ПО СИМПТОМАМ
 // =======================================================
 app.post("/api/diagnose", rateLimit, async (req, res) => {
-    try {
-        if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes("вставь_сюда")) {
-            return res.status(500).json({ error: "GEMINI_API_KEY не настроен в файле .env на сервере." });
-        }
+  try {
+    if (
+      !process.env.GEMINI_API_KEY ||
+      process.env.GEMINI_API_KEY.includes("вставь_сюда")
+    ) {
+      return res
+        .status(500)
+        .json({ error: "GEMINI_API_KEY не настроен в файле .env на сервере." });
+    }
 
-        const { car, history, lang } = req.body;
-        if (!car || !Array.isArray(history) || history.length === 0) {
-            return res.status(400).json({ error: "Укажите автомобиль и описание проблемы." });
-        }
+    const { car, history, lang } = req.body;
+    if (!car || !Array.isArray(history) || history.length === 0) {
+      return res
+        .status(400)
+        .json({ error: "Укажите автомобиль и описание проблемы." });
+    }
 
-        const langNames = { en: "English", ru: "Russian", hy: "Armenian" };
-        const targetLang = langNames[lang] || "Russian";
+    const langNames = { en: "English", ru: "Russian", hy: "Armenian" };
+    const targetLang = langNames[lang] || "Russian";
 
-        // Системная инструкция хранится на сервере — пользователь не может её подменить
-        const systemInstruction = `
+    const systemInstruction = `
 You are AutoMind AI, an experienced automotive diagnostic assistant.
 Respond strictly in ${targetLang}.
 Vehicle being diagnosed: ${String(car).slice(0, 100)}.
@@ -70,47 +110,52 @@ Rules:
 3. Keep formatting clean and concise (use short bullet points, avoid giant walls of text).
         `.trim();
 
-        // Формируем историю диалога для модели
-        const formattedContents = history.slice(-6).map(msg => ({
-            role: msg.role === "ai" ? "model" : "user",
-            parts: [{ text: String(msg.text).slice(0, 1000) }]
-        }));
+    const formattedContents = history.slice(-6).map((msg) => ({
+      role: msg.role === "ai" ? "model" : "user",
+      parts: [{ text: String(msg.text).slice(0, 1000) }],
+    }));
 
-        const response = await ai.models.generateContent({
-            model: MODEL_NAME,
-            contents: formattedContents,
-            config: {
-                systemInstruction,
-                maxOutputTokens: 700,
-                temperature: 0.5
-            }
-        });
+    const response = await generateWithFallback({
+      contents: formattedContents,
+      config: {
+        systemInstruction,
+        maxOutputTokens: 700,
+        temperature: 0.5,
+      },
+    });
 
-        res.json({ reply: response.text || "Не удалось сформировать ответ." });
-    } catch (err) {
-        console.error("AI Diagnose Error:", err);
-        res.status(500).json({ error: "Ошибка при обращении к AI-серверу." });
-    }
+    res.json({ reply: response.text || "Не удалось сформировать ответ." });
+  } catch (err) {
+    console.error("AI Diagnose Error:", err);
+    res.status(500).json({ error: "Ошибка при обращении к AI-серверу." });
+  }
 });
 
 // =======================================================
 // ЭНДПОИНТ 2: AI-ГЕНЕРАТОР ОБЪЯВЛЕНИЙ О ПРОДАЖЕ АВТО
 // =======================================================
 app.post("/api/generate-listing", rateLimit, async (req, res) => {
-    try {
-        if (!process.env.GEMINI_API_KEY || process.env.GEMINI_API_KEY.includes("вставь_сюда")) {
-            return res.status(500).json({ error: "GEMINI_API_KEY не настроен в файле .env на сервере." });
-        }
+  try {
+    if (
+      !process.env.GEMINI_API_KEY ||
+      process.env.GEMINI_API_KEY.includes("вставь_сюда")
+    ) {
+      return res
+        .status(500)
+        .json({ error: "GEMINI_API_KEY не настроен в файле .env на сервере." });
+    }
 
-        const { model, year, price, mileage, features, lang } = req.body;
-        if (!model || !year || !price) {
-            return res.status(400).json({ error: "Заполните марку, год и цену автомобиля." });
-        }
+    const { model, year, price, mileage, features, lang } = req.body;
+    if (!model || !year || !price) {
+      return res
+        .status(400)
+        .json({ error: "Заполните марку, год и цену автомобиля." });
+    }
 
-        const langNames = { en: "English", ru: "Russian", hy: "Armenian" };
-        const targetLang = langNames[lang] || "Russian";
+    const langNames = { en: "English", ru: "Russian", hy: "Armenian" };
+    const targetLang = langNames[lang] || "Russian";
 
-        const prompt = `
+    const prompt = `
 Create a clean, trustworthy, ready-to-publish car sale listing in ${targetLang} (suitable for marketplaces like List.am or Auto.ru).
 Car details:
 - Model: ${String(model).slice(0, 100)}
@@ -122,22 +167,21 @@ Car details:
 Structure the ad with a clear headline, bullet points for key specs/condition, and a polite call-to-action at the end. Output plain text only without markdown asterisks (**).
         `.trim();
 
-        const response = await ai.models.generateContent({
-            model: MODEL_NAME,
-            contents: prompt,
-            config: {
-                maxOutputTokens: 500,
-                temperature: 0.7
-            }
-        });
+    const response = await generateWithFallback({
+      contents: prompt,
+      config: {
+        maxOutputTokens: 500,
+        temperature: 0.7,
+      },
+    });
 
-        res.json({ listing: response.text || "" });
-    } catch (err) {
-        console.error("AI Listing Error:", err);
-        res.status(500).json({ error: "Ошибка при генерации объявления." });
-    }
+    res.json({ listing: response.text || "" });
+  } catch (err) {
+    console.error("AI Listing Error:", err);
+    res.status(500).json({ error: "Ошибка при генерации объявления." });
+  }
 });
 
 app.listen(PORT, () => {
-    console.log(`AutoMind AI server running at http://localhost:${PORT}`);
+  console.log(`AutoMind AI server running at http://localhost:${PORT}`);
 });
